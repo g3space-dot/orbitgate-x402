@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrbitGate x402 — Autonomous AI-Agent Micropayment & Escrow Rail on Stellar</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">OG</div>
+        <div>
+          <h1>OrbitGate x402</h1>
+          <p class="subtitle">Delegated AI-Agent Budget Escrow &amp; HTTP 402 Micropayment Rail on Stellar</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill pill-live" id="network-pill">STELLAR TESTNET</span>
+        <button class="btn btn-secondary" id="btn-refresh" type="button">Refresh Horizon</button>
+        <button class="btn btn-primary" id="btn-setup" type="button">Init Testnet Wallets</button>
+      </div>
+    </header>
+
+    <div class="banner" id="status-banner" role="status" aria-live="polite">
+      Ready. Click any metered tool to execute a real HTTP 402 &rarr; Stellar Testnet settlement &rarr; Horizon verification loop.
+    </div>
+
+    <section class="wallets-grid" aria-label="Stellar Testnet Participants">
+      <article class="card wallet-card">
+        <div class="card-head">
+          <span class="role-tag role-principal">Human Principal</span>
+          <a class="ext-link" id="link-principal" href="#" target="_blank" rel="noopener">Stellar Expert &#8599;</a>
+        </div>
+        <div class="balance-row">
+          <span class="balance-val" id="bal-principal">--</span>
+          <span class="balance-unit">XLM</span>
+        </div>
+        <div class="mono pubkey" id="pub-principal">Not provisioned yet</div>
+        <div class="meta-line">
+          <span>On-chain policy digest:</span>
+          <code id="principal-digest">none</code>
+        </div>
+      </article>
+
+      <article class="card wallet-card">
+        <div class="card-head">
+          <span class="role-tag role-agent">Autonomous AI Agent</span>
+          <a class="ext-link" id="link-agent" href="#" target="_blank" rel="noopener">Stellar Expert &#8599;</a>
+        </div>
+        <div class="balance-row">
+          <span class="balance-val" id="bal-agent">--</span>
+          <span class="balance-unit">XLM</span>
+        </div>
+        <div class="mono pubkey" id="pub-agent">Not provisioned yet</div>
+        <div class="meter-wrap">
+          <div class="meter-label">
+            <span>Session Budget Used</span>
+            <span class="mono" id="budget-summary">0.00 / 5.00 XLM</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="budget-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card wallet-card">
+        <div class="card-head">
+          <span class="role-tag role-provider">x402 Tool Provider</span>
+          <a class="ext-link" id="link-provider" href="#" target="_blank" rel="noopener">Stellar Expert &#8599;</a>
+        </div>
+        <div class="balance-row">
+          <span class="balance-val" id="bal-provider">--</span>
+          <span class="balance-unit">XLM</span>
+        </div>
+        <div class="mono pubkey" id="pub-provider">Not provisioned yet</div>
+        <div class="meta-line">
+          <span>Horizon Verified Receipts:</span>
+          <strong class="mono" id="receipts-count">0</strong>
+        </div>
+      </article>
+    </section>
+
+    <main class="main-grid">
+      <section class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>1. Delegated Policy &amp; Kill-Switch Escrow</h2>
+            <p class="panel-desc">Anchor SHA-256 policy rules on-chain via <code>manageData</code> and lock a dual-predicate <code>ClaimableBalance</code>.</p>
+          </div>
+          <span class="pill" id="policy-status-pill">ACTIVE</span>
+        </div>
+
+        <form id="policy-form" class="policy-grid">
+          <label class="field">
+            <span>Max Per-Call Cap (XLM)</span>
+            <input type="number" step="0.05" min="0.05" max="1000" id="input-per-call" value="2.00" />
+          </label>
+          <label class="field">
+            <span>Session Cap (XLM)</span>
+            <input type="number" step="0.10" min="0.10" max="10000" id="input-session-cap" value="5.00" />
+          </label>
+          <label class="field">
+            <span>Escrow Lock Amount (XLM)</span>
+            <input type="number" step="0.10" min="0.10" max="1000" id="input-escrow-amount" value="2.00" />
+          </label>
+          <label class="field">
+            <span>Agent Window TTL (sec)</span>
+            <input type="number" step="60" min="30" max="86400" id="input-ttl" value="3600" />
+          </label>
+        </form>
+
+        <div class="action-row">
+          <button class="btn btn-secondary" id="btn-save-policy" type="button">Update Policy Caps</button>
+          <button class="btn btn-accent" id="btn-anchor-escrow" type="button">Anchor Policy + Lock Escrow</button>
+        </div>
+
+        <div class="kill-box">
+          <div>
+            <strong>Principal Emergency Kill Switch</strong>
+            <p>Submits <code>claimClaimableBalance</code> signed by Principal to pull back unused escrow XLM and immediately halt agent spend.</p>
+          </div>
+          <div class="kill-buttons">
+            <button class="btn btn-danger" id="btn-clawback" type="button">Clawback &amp; Halt</button>
+            <button class="btn btn-ghost" id="btn-reactivate" type="button">Reactivate</button>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <h3>Active &amp; Historical Escrows</h3>
+          <div id="escrows-list" class="list-stack empty-note">No session escrows anchored yet. Click "Anchor Policy + Lock Escrow" to create one on Testnet.</div>
+        </div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>2. Autonomous Agent x402 Tool Console</h2>
+            <p class="panel-desc">Triggers real HTTP <code>402 Payment Required</code> &rarr; policy check &rarr; Testnet payment &rarr; Horizon proof verification.</p>
+          </div>
+          <span class="mono small-note">Memo-bound invoices</span>
+        </div>
+
+        <div id="tools-grid" class="tools-grid"></div>
+
+        <div class="sub-block">
+          <h3>Live 4-Step x402 Execution Trace</h3>
+          <ol id="trace-steps" class="trace-list">
+            <li class="trace-idle">Select any tool above to run an end-to-end x402 handshake on Stellar Testnet.</li>
+          </ol>
+          <pre id="trace-payload" class="code-box">Waiting for tool invocation...</pre>
+        </div>
+      </section>
+    </main>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>3. On-Chain Verified Receipts &amp; Reproducible Testnet Proof</h2>
+          <p class="panel-desc">Every settled call and escrow operation links directly to Stellar Expert Testnet and Horizon JSON.</p>
+        </div>
+        <span class="mono small-note" id="proof-verified-at">Loading proof artifact...</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Operation / Tool</th>
+              <th>Amount</th>
+              <th>Ledger</th>
+              <th>Transaction Hash</th>
+              <th>Verification Links</th>
+            </tr>
+          </thead>
+          <tbody id="tx-table-body">
+            <tr>
+              <td colspan="6" class="empty-cell">No verified transactions loaded yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>4. Live Policy &amp; Protocol Audit Log</h2>
+          <p class="panel-desc">Deterministic record of every 402 challenge, policy allow/block decision, settlement, and kill-switch event.</p>
+        </div>
+      </div>
+      <div id="audit-log" class="audit-list"></div>
+    </section>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

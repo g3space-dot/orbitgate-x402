@@ -1,0 +1,28 @@
+{
+  "name": "orbitgate-x402",
+  "version": "1.0.0",
+  "description": "OrbitGate x402 — Autonomous AI-Agent Micropayment & Delegated Budget Escrow Rail on Stellar",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server/index.mjs",
+    "setup:testnet": "node scripts/setup_testnet.mjs",
+    "verify:testnet": "node scripts/live_testnet_proof.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "stellar",
+    "x402",
+    "ai-agents",
+    "micropayments",
+    "escrow",
+    "claimable-balance",
+    "horizon"
+  ],
+  "dependencies": {
+    "@stellar/stellar-sdk": "^13.1.0"
+  }
+}

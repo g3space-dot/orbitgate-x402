@@ -1,0 +1,90 @@
+{
+  "project": "OrbitGate x402",
+  "verifiedAt": "2026-12-22T18:23:45.970Z",
+  "network": "Stellar Testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "accounts": {
+    "principal": {
+      "publicKey": "GCJHXBK26CSGFZ7ZFSXGJOBRR4AKZ6A2BCEUAAYRN3UPG6NVEJ5WIYJU",
+      "stellarExpertUrl": "https://stellar.expert/explorer/testnet/account/GCJHXBK26CSGFZ7ZFSXGJOBRR4AKZ6A2BCEUAAYRN3UPG6NVEJ5WIYJU",
+      "finalXlmBalance": 9999.99997
+    },
+    "agent": {
+      "publicKey": "GBKW57PI4VPWLB4RSKIRPMABOJEPIZOA7L2PUCMB5U7QFDWSDCP4MSJH",
+      "stellarExpertUrl": "https://stellar.expert/explorer/testnet/account/GBKW57PI4VPWLB4RSKIRPMABOJEPIZOA7L2PUCMB5U7QFDWSDCP4MSJH",
+      "finalXlmBalance": 9999.24998
+    },
+    "provider": {
+      "publicKey": "GDRISKZIOJ5POU5ZSQEEFDGXACAF76BDCIAXIQ3EZSZWWOAHXHE45NRQ",
+      "stellarExpertUrl": "https://stellar.expert/explorer/testnet/account/GDRISKZIOJ5POU5ZSQEEFDGXACAF76BDCIAXIQ3EZSZWWOAHXHE45NRQ",
+      "finalXlmBalance": 10000.75
+    }
+  },
+  "transactions": [
+    {
+      "id": "TX-1",
+      "type": "manageData + createClaimableBalance",
+      "summary": "Principal anchors SHA-256 policy digest on-chain and locks 2.00 XLM dual-predicate kill-switch escrow",
+      "txHash": "8c4dcd1d93dd3e96ba2bfe506e14cd3e6167c55720262b3b11af2be790a1b5b0",
+      "ledger": 6388061,
+      "claimableBalanceId": "000000006591c8eeb2328ea33bed8f6500b1824f02c0b70e1a72f8a5b4a2ecd8dbab3ba5",
+      "policyDigestSha256": "8e576a869eef56868518e95cf28e0172a3531094c96354c05c329ea14f6ea100",
+      "amountXlm": 2,
+      "stellarExpertUrl": "https://stellar.expert/explorer/testnet/tx/8c4dcd1d93dd3e96ba2bfe506e14cd3e6167c55720262b3b11af2be790a1b5b0",
+      "horizonTxUrl": "https://horizon-testnet.stellar.org/transactions/8c4dcd1d93dd3e96ba2bfe506e14cd3e6167c55720262b3b11af2be790a1b5b0"
+    },
+    {
+      "id": "TX-2",
+      "type": "x402 payment (ledger-pulse)",
+      "summary": "Agent pays 0.25 XLM for HTTP 402 challenge with invoice memo binding; Provider verifies on Horizon",
+      "txHash": "e19c03d8de8e5eef174c972be4cfa8962fe781cab5cf2a0f9138446a17235fa1",
+      "ledger": 6388062,
+      "invoiceId": "og_aa5e030a3407",
+      "memo": "og_aa5e030a3407",
+      "amountXlm": 0.25,
+      "stellarExpertUrl": "https://stellar.expert/explorer/testnet/tx/e19c03d8de8e5eef174c972be4cfa8962fe781cab5cf2a0f9138446a17235fa1",
+      "horizonTxUrl": "https://horizon-testnet.stellar.org/transactions/e19c03d8de8e5eef174c972be4cfa8962fe781cab5cf2a0f9138446a17235fa1"
+    },
+    {
+      "id": "TX-3",
+      "type": "x402 payment (rwa-oracle)",
+      "summary": "Agent pays 0.50 XLM for second metered tool call; cumulative session spend tracked (0.75 / 5.00 XLM)",
+      "txHash": "cf6dd14100235f2ae4154f2339507106bfdce4bc25cb5b0efec218b91e06e5a6",
+      "ledger": 6388063,
+      "invoiceId": "og_bd7e3e337510",
+      "memo": "og_bd7e3e337510",
+      "amountXlm": 0.5,
+      "stellarExpertUrl": "https://stellar.expert/explorer/testnet/tx/cf6dd14100235f2ae4154f2339507106bfdce4bc25cb5b0efec218b91e06e5a6",
+      "horizonTxUrl": "https://horizon-testnet.stellar.org/transactions/cf6dd14100235f2ae4154f2339507106bfdce4bc25cb5b0efec218b91e06e5a6"
+    },
+    {
+      "id": "TX-4",
+      "type": "claimClaimableBalance (kill-switch clawback)",
+      "summary": "Principal reclaims 2.00 XLM escrowed budget on-chain and activates kill switch halting further agent spend",
+      "txHash": "3bf84e024f72f8b3914c16eec7ea57a84fbfe3178470397051c3441c384299ed",
+      "ledger": 6388065,
+      "claimableBalanceId": "000000006591c8eeb2328ea33bed8f6500b1824f02c0b70e1a72f8a5b4a2ecd8dbab3ba5",
+      "amountXlm": 2,
+      "stellarExpertUrl": "https://stellar.expert/explorer/testnet/tx/3bf84e024f72f8b3914c16eec7ea57a84fbfe3178470397051c3441c384299ed",
+      "horizonTxUrl": "https://horizon-testnet.stellar.org/transactions/3bf84e024f72f8b3914c16eec7ea57a84fbfe3178470397051c3441c384299ed"
+    }
+  ],
+  "guardrailsVerified": {
+    "rawHttp402ChallengeHeader": true,
+    "perCallCapBlockedDeepForensics": {
+      "httpStatus": 403,
+      "code": "PER_CALL_CAP_EXCEEDED",
+      "requestedXlm": 8,
+      "capXlm": 2
+    },
+    "replayAttackBlocked": {
+      "httpStatus": 409,
+      "code": "REPLAY_TX_HASH"
+    },
+    "postClawbackKillSwitchBlocked": {
+      "httpStatus": 403,
+      "code": "REVOKED_KILL_SWITCH"
+    }
+  }
+}

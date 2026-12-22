@@ -1,0 +1,7 @@
+node_modules/
+.env
+data/testnet-wallets.json
+data/runtime-state.json
+screenshots/
+*.log
+.DS_Store
