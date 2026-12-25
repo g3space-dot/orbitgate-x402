@@ -255,17 +255,36 @@ export function createOrbitGateApp(deps = {}) {
       }
 
       if (method === 'POST' && pathname === '/api/escrow/anchor') {
-        await ensureReadyWallets();
         const body = await readJsonBody(req);
         const amountXlm = Number(body.escrowAmountXlm ?? policyEngine.policy.escrowAmountXlm);
-        const ttlSeconds = Number.parseInt(body.ttlSeconds ?? policyEngine.policy.ttlSeconds, 10);
+        const ttlSeconds = Number(body.ttlSeconds ?? policyEngine.policy.ttlSeconds);
+
+        if (!Number.isFinite(amountXlm) || amountXlm <= 0 || amountXlm > 1000) {
+          sendJson(res, 400, {
+            ok: false,
+            code: 'INVALID_ESCROW_AMOUNT',
+            reason: 'escrowAmountXlm must be a finite number greater than 0 and <= 1000.',
+          });
+          return;
+        }
+
+        if (!Number.isFinite(ttlSeconds) || ttlSeconds < 30 || ttlSeconds > 2592000) {
+          sendJson(res, 400, {
+            ok: false,
+            code: 'INVALID_TTL_SECONDS',
+            reason: 'ttlSeconds must be a finite number between 30 and 2592000.',
+          });
+          return;
+        }
+
+        await ensureReadyWallets();
 
         const escrow = await stellar.anchorPolicyAndCreateEscrow({
           principalSecret: wallets.principal.secret,
           agentPublicKey: wallets.agent.publicKey,
           policyDigestHex: policyEngine.policy.onChainPolicyDigest,
           escrowAmountXlm: amountXlm,
-          ttlSeconds,
+          ttlSeconds: Math.trunc(ttlSeconds),
         });
 
         policyEngine.registerEscrow(escrow);
@@ -281,32 +300,47 @@ export function createOrbitGateApp(deps = {}) {
       }
 
       if (method === 'POST' && pathname === '/api/escrow/clawback') {
-        await ensureReadyWallets();
         const body = await readJsonBody(req);
-        const activeEscrow = body.balanceId
-          ? policyEngine.escrows.find((e) => e.balanceId === body.balanceId)
-          : policyEngine.escrows.find((e) => e.status === 'ACTIVE' && e.balanceId);
+        const requestedBalanceId = typeof body.balanceId === 'string' ? body.balanceId.trim() : '';
 
-        if (!activeEscrow || !activeEscrow.balanceId) {
+        if (requestedBalanceId && !/^[a-f0-9]{72}$/i.test(requestedBalanceId)) {
           sendJson(res, 400, {
             ok: false,
-            code: 'NO_ACTIVE_ESCROW',
-            reason: 'No active on-chain Claimable Balance escrow found to claw back. Anchor an escrow first.',
+            code: 'INVALID_BALANCE_ID',
+            reason: 'balanceId must be a 72-character hexadecimal Stellar Claimable Balance ID.',
           });
           return;
         }
 
+        const matchedEscrow = requestedBalanceId
+          ? policyEngine.escrows.find((e) => e.balanceId === requestedBalanceId)
+          : policyEngine.escrows.find((e) => e.status === 'ACTIVE' && e.balanceId);
+
+        const targetBalanceId = requestedBalanceId || matchedEscrow?.balanceId || null;
+
+        if (!targetBalanceId) {
+          sendJson(res, 400, {
+            ok: false,
+            code: 'NO_ACTIVE_ESCROW',
+            reason: 'No active on-chain Claimable Balance escrow found to reclaim. Anchor an escrow first or pass an explicit 72-hex balanceId.',
+          });
+          return;
+        }
+
+        await ensureReadyWallets();
+
         const clawback = await stellar.clawbackEscrow({
           principalSecret: wallets.principal.secret,
-          balanceId: activeEscrow.balanceId,
+          balanceId: targetBalanceId,
         });
 
-        policyEngine.markEscrowClawedBack(activeEscrow.balanceId, clawback.txHash, clawback.ledger);
+        policyEngine.markEscrowClawedBack(targetBalanceId, clawback.txHash, clawback.ledger);
         await refreshBalances().catch(() => {});
 
         sendJson(res, 200, {
           ok: true,
           clawback,
+          postRestartRecovery: Boolean(requestedBalanceId && !matchedEscrow),
           wallets: publicWalletsView(),
           ...policyEngine.getSnapshot(),
         });

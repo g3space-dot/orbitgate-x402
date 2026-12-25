@@ -248,3 +248,99 @@ test('Full HTTP server lifecycle: 402 challenge -> escrow -> paid tool -> over-c
     await new Promise((resolve) => app.server.close(resolve));
   }
 });
+
+test('POST /api/escrow/anchor rejects out-of-bounds amountXlm and ttlSeconds with HTTP 400', async () => {
+  const app = createOrbitGateApp({ stellar: makeMockStellar() });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${app.server.address().port}`;
+
+  try {
+    const invalidPayloads = [
+      { escrowAmountXlm: 0, ttlSeconds: 3600 },
+      { escrowAmountXlm: -5, ttlSeconds: 3600 },
+      { escrowAmountXlm: 1000.01, ttlSeconds: 3600 },
+      { escrowAmountXlm: 'not-a-number', ttlSeconds: 3600 },
+      { escrowAmountXlm: 2.0, ttlSeconds: 29 },
+      { escrowAmountXlm: 2.0, ttlSeconds: 2592001 },
+      { escrowAmountXlm: 2.0, ttlSeconds: 'invalid' },
+    ];
+
+    for (const payload of invalidPayloads) {
+      const res = await fetch(`${baseUrl}/api/escrow/anchor`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      assert.equal(res.status, 400, `Expected HTTP 400 for ${JSON.stringify(payload)}`);
+      const json = await res.json();
+      assert.equal(json.ok, false);
+      assert.ok(json.code === 'INVALID_ESCROW_AMOUNT' || json.code === 'INVALID_TTL_SECONDS');
+    }
+  } finally {
+    await new Promise((resolve) => app.server.close(resolve));
+  }
+});
+
+test('POST /api/escrow/clawback supports explicit 72-hex balanceId after server restart', async () => {
+  const sharedStellar = makeMockStellar();
+
+  // First server instance anchors escrow on-chain
+  const app1 = createOrbitGateApp({ stellar: sharedStellar });
+  await new Promise((resolve) => app1.server.listen(0, '127.0.0.1', resolve));
+  const baseUrl1 = `http://127.0.0.1:${app1.server.address().port}`;
+  let createdBalanceId;
+  try {
+    const anchor = await fetch(`${baseUrl1}/api/escrow/anchor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ escrowAmountXlm: 2.0, ttlSeconds: 3600 }),
+    });
+    assert.equal(anchor.status, 201);
+    const anchorJson = await anchor.json();
+    createdBalanceId = anchorJson.escrow.balanceId;
+    assert.match(createdBalanceId, /^[a-f0-9]{72}$/i);
+  } finally {
+    await new Promise((resolve) => app1.server.close(resolve));
+  }
+
+  // Simulated server restart: brand new app with empty in-memory policyEngine.escrows
+  const app2 = createOrbitGateApp({ stellar: sharedStellar });
+  await new Promise((resolve) => app2.server.listen(0, '127.0.0.1', resolve));
+  const baseUrl2 = `http://127.0.0.1:${app2.server.address().port}`;
+  try {
+    // Malformed balanceId rejected with HTTP 400
+    const badId = await fetch(`${baseUrl2}/api/escrow/clawback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ balanceId: 'too-short' }),
+    });
+    assert.equal(badId.status, 400);
+    const badIdJson = await badId.json();
+    assert.equal(badIdJson.code, 'INVALID_BALANCE_ID');
+
+    // Explicit valid 72-hex balanceId succeeds despite empty in-memory escrows
+    const recover = await fetch(`${baseUrl2}/api/escrow/clawback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ balanceId: createdBalanceId }),
+    });
+    assert.equal(recover.status, 200);
+    const recoverJson = await recover.json();
+    assert.equal(recoverJson.ok, true);
+    assert.equal(recoverJson.postRestartRecovery, true);
+    assert.equal(recoverJson.clawback.balanceId, createdBalanceId);
+    assert.equal(recoverJson.policy.revoked, true);
+
+    // Subsequent agent spend is halted by kill switch
+    const afterRecover = await fetch(`${baseUrl2}/api/agent/call`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ toolId: 'ledger-pulse' }),
+    });
+    assert.equal(afterRecover.status, 403);
+    const afterRecoverJson = await afterRecover.json();
+    assert.equal(afterRecoverJson.code, 'REVOKED_KILL_SWITCH');
+  } finally {
+    await new Promise((resolve) => app2.server.close(resolve));
+  }
+});
